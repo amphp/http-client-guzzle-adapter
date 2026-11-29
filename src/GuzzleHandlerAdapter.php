@@ -29,7 +29,6 @@ use Amp\Socket\Socks5SocketConnector;
 use AssertionError;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
-use GuzzleHttp\Promise\CancellationException;
 use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
@@ -146,7 +145,7 @@ final class GuzzleHandlerAdapter
                     $promise->resolve($response);
                 } catch (CancelledException $e) {
                     if (!$cancellation->isRequested()) {
-                        $promise->reject(new CancellationException('Request has been cancelled', $e->getMessage()));
+                        $promise->reject(new RequestException($e->getMessage(), $request, previous: $e));
                     }
                 } catch (HttpSocketException|HttpTimeoutException $e) {
                     $promise->reject(new ConnectException($e->getMessage(), $request, $e));

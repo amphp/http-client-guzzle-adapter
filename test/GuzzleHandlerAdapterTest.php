@@ -3,6 +3,7 @@
 namespace Amp\Http\Client\GuzzleAdapter;
 
 use Amp\Cancellation;
+use Amp\CancelledException;
 use Amp\Dns\DnsException;
 use Amp\Dns\DnsRecord;
 use Amp\Dns\DnsResolver;
@@ -14,6 +15,7 @@ use Amp\Http\Client\SocketException;
 use Amp\PHPUnit\AsyncTestCase;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
@@ -160,6 +162,27 @@ class GuzzleHandlerAdapterTest extends AsyncTestCase
 
         $this->expectExceptionMessageMatches('[^OK$]');
         $promise->wait();
+    }
+
+    /**
+     * Tests that a cancellation not requested through the Guzzle promise, e.g. from a client or interceptor using its
+     * own cancellation, rejects the promise with a Guzzle exception.
+     */
+    public function testClientCancellationIsRequestException(): void
+    {
+        $cancelledException = new CancelledException();
+
+        $promise = (new GuzzleHandlerAdapter($client = $this->createMock(DelegateHttpClient::class)))
+            (new Request('GET', 'https://example.com'), []);
+
+        $client->method('request')->willThrowException($cancelledException);
+
+        try {
+            $promise->wait();
+            self::fail(\sprintf('Expected %s to be thrown', RequestException::class));
+        } catch (RequestException $exception) {
+            self::assertSame($cancelledException, $exception->getPrevious());
+        }
     }
 
     public function provideForceIpResolve(): iterable
