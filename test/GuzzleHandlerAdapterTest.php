@@ -10,8 +10,10 @@ use Amp\Http\Client\DelegateHttpClient;
 use Amp\Http\Client\Interceptor\FollowRedirects;
 use Amp\Http\Client\Interceptor\RetryRequests;
 use Amp\Http\Client\Request as AmpRequest;
+use Amp\Http\Client\SocketException;
 use Amp\PHPUnit\AsyncTestCase;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
@@ -61,6 +63,34 @@ class GuzzleHandlerAdapterTest extends AsyncTestCase
         }
     }
     */
+
+    public function testSocks5HandshakeFailureIsConnectException(): void
+    {
+        self::markTestSkipped('Update needed in amphp/socket');
+
+        // A fake SOCKS5 proxy which replies to the client hello with an invalid version.
+        $server = listen('127.0.0.1:0');
+        $port = $server->getAddress()->getPort();
+        async(function () use ($server): void {
+            $socket = $server->accept();
+            $socket->read();
+            $socket->write("\x04\x00");
+            $socket->end();
+        })->ignore();
+
+        $client = new Client(['handler' => HandlerStack::create(new GuzzleHandlerAdapter())]);
+
+        try {
+            $client->get('http://example.com/', [
+                RequestOptions::PROXY => \sprintf('socks5://127.0.0.1:%d', $port),
+            ]);
+            self::fail(\sprintf('Expected %s to be thrown', ConnectException::class));
+        } catch (ConnectException $exception) {
+            self::assertInstanceOf(SocketException::class, $exception->getPrevious());
+        } finally {
+            $server->close();
+        }
+    }
 
     public function testRequestDelayGuzzleAsync(): void
     {

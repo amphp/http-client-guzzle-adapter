@@ -17,8 +17,8 @@ use Amp\Http\Client\HttpException;
 use Amp\Http\Client\Psr7\PsrAdapter;
 use Amp\Http\Client\Request as AmpRequest;
 use Amp\Http\Client\Response;
-use Amp\Http\Client\SocketException;
-use Amp\Http\Client\TimeoutException;
+use Amp\Http\Client\SocketException as HttpSocketException;
+use Amp\Http\Client\TimeoutException as HttpTimeoutException;
 use Amp\Http\Tunnel\Http1TunnelConnector;
 use Amp\Http\Tunnel\Https1TunnelConnector;
 use Amp\Socket\Certificate;
@@ -148,7 +148,7 @@ final class GuzzleHandlerAdapter
                     if (!$cancellation->isRequested()) {
                         $promise->reject(new CancellationException('Request has been cancelled', $e->getMessage()));
                     }
-                } catch (SocketException|TimeoutException $e) {
+                } catch (HttpSocketException|HttpTimeoutException $e) {
                     $promise->reject(new ConnectException($e->getMessage(), $request, $e));
                 } catch (HttpException $e) {
                     $promise->reject(new RequestException($e->getMessage(), $request, previous: $e));
