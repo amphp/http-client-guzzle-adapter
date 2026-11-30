@@ -262,13 +262,22 @@ final class GuzzleHandlerAdapter
 
         $scheme = $uri->getScheme();
         $userInfo = \urldecode($uri->getUserInfo());
+
+        // Get the port, defaulting to the scheme's standard port if not specified
+        $port = $uri->getPort() ?? match ($scheme) {
+            'http' => 80,
+            'https' => 443,
+            'socks5' => 1080,
+            default => throw new \ValueError('Unsupported protocol in proxy option: ' . $scheme),
+        };
+
         if ($scheme === 'socks5') {
             $user = null;
             $password = null;
             if ($userInfo !== '') {
                 [$user, $password] = \explode(':', $userInfo, 2) + [null, null];
             }
-            return new Socks5SocketConnector($uri->getHost() . ':' . $uri->getPort(), $user, $password);
+            return new Socks5SocketConnector($uri->getHost() . ':' . $port, $user, $password);
         }
 
         $headers = [];
@@ -277,11 +286,11 @@ final class GuzzleHandlerAdapter
         }
 
         return match ($scheme) {
-            'http' => new Http1TunnelConnector($uri->getHost() . ':' . $uri->getPort(), $headers),
+            'http' => new Http1TunnelConnector($uri->getHost() . ':' . $port, $headers),
             'https' => new Https1TunnelConnector(
-                $uri->getHost() . ':' . $uri->getPort(),
+                $uri->getHost() . ':' . $port,
                 new ClientTlsContext($uri->getHost()),
-                $headers
+                $headers,
             ),
             default => throw new \ValueError('Unsupported protocol in proxy option: ' . $scheme),
         };
