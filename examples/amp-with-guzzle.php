@@ -13,8 +13,8 @@ $future = async(fn () => $client->get('https://api.github.com/', ['delay' => 100
 
 $response = $client->get('https://api.github.com/');
 
-echo "First output: " . $response->getBody() . PHP_EOL;
+echo "First output: " . $response->getBody()->getContents() . PHP_EOL;
 
 $response = $future->await();
 
-echo "Deferred output: " . $response->getBody() . PHP_EOL;
+echo "Deferred output: " . $response->getBody()->getContents() . PHP_EOL;
