@@ -46,7 +46,7 @@
         "amphp/php-cs-fixer-config": "^2",
         "amphp/phpunit-util": "^3",
         "phpunit/phpunit": "^9",
-        "psalm/phar": "^5"
+        "psalm/phar": "~7.24.0"
     },
     "autoload": {
         "psr-4": {

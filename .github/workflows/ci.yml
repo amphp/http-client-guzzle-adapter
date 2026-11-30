@@ -20,16 +20,22 @@ jobs:
 
           - operating-system: 'ubuntu-latest'
             php-version: '8.4'
+
+          - operating-system: 'ubuntu-latest'
+            php-version: '8.5'
+
+          - operating-system: 'ubuntu-latest'
+            php-version: '8.6'
             static-analysis: none
             style-fix: none
             composer-require-checker-version: none
 
           - operating-system: 'windows-latest'
-            php-version: '8.3'
+            php-version: '8.5'
             job-description: 'on Windows'
 
           - operating-system: 'macos-latest'
-            php-version: '8.3'
+            php-version: '8.5'
             job-description: 'on macOS'
 
     name: PHP ${{ matrix.php-version }} ${{ matrix.job-description }}
